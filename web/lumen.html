@@ -1362,7 +1362,7 @@ S.display=Object.assign({size:'m',layout:'grid',group:'room',showBrand:true,show
 // ---------- usage & reliability log ----------
 // Small, anonymous-to-the-world log of how Vesta behaves (connect times, failed commands, errors, which features get used).
 // It's kept on the phone and sent to YOUR Home Assistant as sensor.vesta_log_<device>, whose history Home Assistant keeps 30 days.
-const VESTA_V='1.42.26';
+const VESTA_V='1.42.27';
 const VPLAT=window.VestaNative?'android':/iPhone|iPad/.test(navigator.userAgent)?'iphone':'web';
 var VLOG=(()=>{try{return JSON.parse(localStorage.getItem('vestaLog'))||[]}catch(e){return []}})();
 function vlog(type,d){try{if(!S.display.usageLog)return;
@@ -2056,15 +2056,15 @@ function spkHTML(d,i){
         ${ex.toggles.length?`<div class="tg">${ex.toggles.map(([e,l])=>`<button class="fav ${e.state==='on'?'on':''}" data-sw="${e.entity_id}">${l}</button>`).join('')}</div>`:''}</div>`;
     }
   }
-  return h+(na?'':`<button class="spkapp" data-m="sonosapp">Open NeedleDrop <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>`)+`</div>`;
+  return h+(na?'':`<button class="spkapp" data-m="sonosapp">Open Mafioso <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></button>`)+`</div>`;
 }
 // keep the progress bar moving without redrawing the card
 setInterval(()=>{if(S.view!=='media'||!MP.list)return;document.querySelectorAll('#mediaList .spk').forEach(el=>{const d=MP.list[+el.dataset.mi];if(!d)return;const a=d.s.attributes,dur=+a.media_duration||0;if(!dur||d.s.state!=='playing')return;
   const p=spkPos(a,true),bar=el.querySelector('[data-bar]');if(bar&&!MP.seeking)bar.style.width=(p/dur*100).toFixed(1)+'%';const pe=el.querySelector('[data-pos]');if(pe)pe.textContent=fmtT(p)})},1000);
-// Opens NeedleDrop, the household music app: the Android app if it's installed, otherwise its page on Home Assistant.
+// Opens Mafioso, the household music app: the Android app if it's installed, otherwise its page on Home Assistant.
 function openSonos(){
   const url=(S.ha.url||location.origin).replace(/\/+$/,'')+'/local/lyra/index.html';
-  try{if(window.VestaNative&&VestaNative.openApp){if(VestaNative.openApp('com.needledrop.app'))return;location.href=url;return}}catch(e){}
+  try{if(window.VestaNative&&VestaNative.openApp){if(VestaNative.openApp('com.mafioso.app')||VestaNative.openApp('com.needledrop.app'))return;location.href=url;return}}catch(e){}
   if(/^https?:/.test(url))window.open(url,'_blank');else toast('Set your Home Assistant address in Settings first')
 }
 let volT=null;
@@ -4299,6 +4299,7 @@ const NB_PORTRAIT_PAL = { S: '#e8b088', L: '#f2c69e', D: '#d99e73', s: '#c98a5a'
 </script>
 </body>
 </html>
+
 
 
 
