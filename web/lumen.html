@@ -1362,7 +1362,7 @@ S.display=Object.assign({size:'m',layout:'grid',group:'room',showBrand:true,show
 // ---------- usage & reliability log ----------
 // Small, anonymous-to-the-world log of how Vesta behaves (connect times, failed commands, errors, which features get used).
 // It's kept on the phone and sent to YOUR Home Assistant as sensor.vesta_log_<device>, whose history Home Assistant keeps 30 days.
-const VESTA_V='1.42.27';
+const VESTA_V='1.42.28';
 const VPLAT=window.VestaNative?'android':/iPhone|iPad/.test(navigator.userAgent)?'iphone':'web';
 var VLOG=(()=>{try{return JSON.parse(localStorage.getItem('vestaLog'))||[]}catch(e){return []}})();
 function vlog(type,d){try{if(!S.display.usageLog)return;
@@ -1462,15 +1462,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!
   const on=sw.state!=='on';sw.state=on?'on':'off';b.classList.toggle('active',on);toast(on?'Auto warmth on — lights follow the sun':'Auto warmth off');
   haFetch('/api/services/switch/'+(on?'turn_on':'turn_off'),{entity_id:sw.entity_id}).catch(()=>toast("Couldn't reach Home Assistant",[{label:"Retry",click:()=>$('gearBtn').click()}]))},true);
 setTimeout(()=>vlog('open',{v:VESTA_V,p:VPLAT,th:S.look.theme,pre:S.look.preset,w:innerWidth}),0);
-const isLightId=id=>id.startsWith('light.')||(S.display.switches&&id.startsWith('switch.')&&!HA.cfgEnts.has(id)&&!id.startsWith('switch.adaptive_lighting'));
+const isServiceSwitch=(id,name='')=>/adguard|dhcp|dns|server|protection|filtering|safe_?search|query_?log|vpn|firewall|reboot|restart|internet|wan|ipv6|parental|block/i.test(id+' '+name);
+const isLightId=(id,name='')=>id.startsWith('light.')||(S.display.switches&&id.startsWith('switch.')&&!HA.cfgEnts.has(id)&&!id.startsWith('switch.adaptive_lighting')&&!isServiceSwitch(id,name));
 // The same bulb can exist twice: once through LocalTuya (fast, on your Wi-Fi) and once through the Tuya cloud.
 // Show it once, using the local copy whenever it's reachable and the cloud copy when it isn't.
 // Tuya lamps don't report white mode back to Home Assistant, so remember on this phone when white was last chosen.
 function whiteStick(){try{return JSON.parse(localStorage.getItem('vestaWhite')||'{}')}catch(e){return {}}}
 function setWhiteStick(id,on){const m=whiteStick();if(on)m[id]=1;else delete m[id];try{localStorage.setItem('vestaWhite',JSON.stringify(m))}catch(e){}}
 function buildLights(st,prev){
-  const all=st.filter(s=>isLightId(s.entity_id)).map(s=>{const l=fromHA(s,prev[s.entity_id]);l.local=!!(HA.meta[s.entity_id]||{}).local;return l});
-  const by={};all.forEach(l=>{const k=l.name.trim().toLowerCase().replace(/\s+(socket|switch|plug)$/,'');(by[k]=by[k]||[]).push(l)});
+  const all=st.filter(s=>isLightId(s.entity_id,s.attributes?.friendly_name||'')).map(s=>{const l=fromHA(s,prev[s.entity_id]);l.local=!!(HA.meta[s.entity_id]||{}).local;return l});
+  const by={};all.forEach(l=>{const k=l.name.trim().toLowerCase().replace(/\s+(socket|switch|plug|light|lamp|bulb|led|strip)$/,'').replace(/\s+/g,' ').trim();(by[k]=by[k]||[]).push(l)});
   HA.twins={};
   const out=Object.values(by).map(g=>{if(g.length<2)return g[0];
     const fl=x=>(HA.flaky[x.id]||0)>Date.now()?1:0;g.sort((a,b)=>(a.na-b.na)||(fl(a)-fl(b))||(b.local-a.local));const pick=g[0];
@@ -3219,7 +3220,7 @@ async function haLive(){
       const d=ev&&ev.data;if(!d||!d.entity_id)return;const id=d.entity_id,ns=d.new_state;
       const all=HA.all||(HA.all=[]),i=all.findIndex(x=>x.entity_id===id);
       if(!ns){if(i>=0)all.splice(i,1)}else if(i>=0)all[i]=ns;else all.push(ns);
-      const isLight=isLightId(id);
+      const isLight=isLightId(id,(ns&&ns.attributes&&ns.attributes.friendly_name)||'');
       if(isLight&&ns){
         if(HA.dragging||Date.now()-HA.lastLocal<1500)return;
         HA.lights=buildLights(all,Object.fromEntries(HA.lights.map(l=>[l.id,l])));
@@ -4299,6 +4300,7 @@ const NB_PORTRAIT_PAL = { S: '#e8b088', L: '#f2c69e', D: '#d99e73', s: '#c98a5a'
 </script>
 </body>
 </html>
+
 
 
 
